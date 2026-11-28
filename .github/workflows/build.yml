@@ -1,0 +1,106 @@
+name: Build BT-Waechter
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # publish the APK as a GitHub Release
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Public SHA-256 fingerprint of the fixed release key. Every published APK is
+  # checked against it, so an update can never be signed with a different key.
+  EXPECTED_CERT_SHA256: 3bc303a3e9ed8813c2cfc80dbda7dcc622230574fef695ab1a7051508341aacd
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Android SDK packages
+        # The runner image ships the Android SDK; use its own sdkmanager.
+        run: |
+          SDKMANAGER=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Restore release key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.BTW_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::Secret BTW_KEYSTORE_BASE64 fehlt – Build wird mit Debug-Schlüssel signiert und nicht veröffentlicht."
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          echo "BTW_KEYSTORE_FILE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
+
+      - name: Unit tests + release APK
+        env:
+          BTW_KEYSTORE_PASSWORD: ${{ secrets.BTW_KEYSTORE_PASSWORD }}
+          BTW_KEY_ALIAS: ${{ secrets.BTW_KEY_ALIAS }}
+          BTW_KEY_PASSWORD: ${{ secrets.BTW_KEY_PASSWORD }}
+        run: ./gradlew testDebugUnitTest assembleRelease --stacktrace --no-daemon
+
+      - name: Verify signing key
+        id: verify
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs "$APK" | tee certs.txt
+          ACTUAL=$(grep -m1 'certificate SHA-256 digest' certs.txt | awk '{print $NF}')
+          if [ "$ACTUAL" = "$EXPECTED_CERT_SHA256" ]; then
+            echo "fixed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::APK ist nicht mit dem festen Schlüssel signiert ($ACTUAL)."
+            echo "fixed=false" >> "$GITHUB_OUTPUT"
+          fi
+          # The offline vendor table must be packaged under the name the app opens.
+          unzip -l "$APK" | grep -q " assets/oui.tsv$" || { echo "::error::assets/oui.tsv fehlt in der APK"; exit 1; }
+          cp "$APK" BT-Waechter.apk
+
+      - name: Upload test report
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: test-report
+          path: app/build/reports/tests/
+          if-no-files-found: ignore
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v5
+        with:
+          name: BT-Waechter
+          path: BT-Waechter.apk
+          if-no-files-found: error
+
+      - name: Publish release
+        # Only correctly signed builds from main become a release, so the
+        # "latest" download link always installs over the previous version.
+        if: github.event_name != 'pull_request' && steps.verify.outputs.fixed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"(.*)".*/\1/')
+          gh release create "v$VERSION-build${{ github.run_number }}" BT-Waechter.apk \
+            --title "BT-Wächter $VERSION (Build ${{ github.run_number }})" \
+            --notes "Signiert mit dem festen Schlüssel (SHA-256 $EXPECTED_CERT_SHA256). Commit ${{ github.sha }}." \
+            --target "${{ github.sha }}" --latest

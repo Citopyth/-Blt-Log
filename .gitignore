@@ -1,0 +1,12 @@
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+build/
+/captures/
+.kotlin/
+# Signing material never goes into git (CI gets it from secrets)
+*.jks
+*.p12
+*.keystore
