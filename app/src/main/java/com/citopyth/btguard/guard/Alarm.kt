@@ -83,7 +83,7 @@ object Alarm {
         ensureChannels(ctx)
         return NotificationCompat.Builder(ctx, CH_WATCH)
             .setSmallIcon(R.drawable.ic_stat_guard)
-            .setContentTitle("BT-Wächter aktiv")
+            .setContentTitle("BT-Logbuch · Wächter aktiv")
             .setContentText(text)
             .setOngoing(true)
             .setSilent(true)
