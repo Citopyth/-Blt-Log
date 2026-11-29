@@ -1,6 +1,6 @@
-# BT-Logbuch
+# Blt-Logger
 
-Bluetooth-Logbuch und -Wächter für Android: erkennt fremde Verbindungen und Kopplungen, warnt laut bei Eingabegeräten (Tastatur/Maus können dein Handy fernsteuern) und stellt mit einer **echten Bluetooth-Falle** fest, wer in deiner Nähe gezielt nach verwundbaren Geräten sucht. Alles lokal, **ohne Internet-Berechtigung**.
+Bluetooth-Logger und -Wächter für Android: erkennt fremde Verbindungen und Kopplungen, warnt laut bei Eingabegeräten (Tastatur/Maus können dein Handy fernsteuern) und stellt mit einer **echten Bluetooth-Falle** fest, wer in deiner Nähe gezielt nach verwundbaren Geräten sucht. Alles lokal, **ohne Internet-Berechtigung**.
 
 ## Funktionen
 
@@ -32,7 +32,7 @@ Bluetooth-Logbuch und -Wächter für Android: erkennt fremde Verbindungen und Ko
 
 GitHub Actions testet, baut eine Release-APK, prüft den Signaturschlüssel gegen den hinterlegten Fingerabdruck und veröffentlicht sie als Release:
 
-`https://github.com/Citopyth/BT-W-chter/releases/latest/download/BT-Logbuch.apk`
+`https://github.com/Citopyth/-Blt-Log/releases/latest/download/Blt-Logger.apk`
 
 Signiert wird mit einem **festen Schlüssel** aus den Repository-Secrets, damit jede neue Version über die alte installiert werden kann:
 

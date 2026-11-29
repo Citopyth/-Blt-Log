@@ -1,4 +1,4 @@
-name: Build BT-Logbuch
+name: Build Blt-Logger
 
 on:
   push:
@@ -75,7 +75,7 @@ jobs:
           fi
           # The offline vendor table must be packaged under the name the app opens.
           unzip -l "$APK" | grep -q " assets/oui.tsv$" || { echo "::error::assets/oui.tsv fehlt in der APK"; exit 1; }
-          cp "$APK" BT-Logbuch.apk
+          cp "$APK" Blt-Logger.apk
 
       - name: Upload test report
         if: failure()
@@ -88,8 +88,8 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v5
         with:
-          name: BT-Logbuch
-          path: BT-Logbuch.apk
+          name: Blt-Logger
+          path: Blt-Logger.apk
           if-no-files-found: error
 
       - name: Publish release
@@ -100,7 +100,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION=$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"(.*)".*/\1/')
-          gh release create "v$VERSION-build${{ github.run_number }}" BT-Logbuch.apk \
-            --title "BT-Logbuch $VERSION (Build ${{ github.run_number }})" \
+          gh release create "v$VERSION-build${{ github.run_number }}" Blt-Logger.apk \
+            --title "Blt-Logger $VERSION (Build ${{ github.run_number }})" \
             --notes "Signiert mit dem festen Schlüssel (SHA-256 $EXPECTED_CERT_SHA256). Commit ${{ github.sha }}." \
             --target "${{ github.sha }}" --latest

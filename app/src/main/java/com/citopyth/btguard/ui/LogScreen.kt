@@ -48,7 +48,7 @@ fun LogScreen() {
                         (if (e.note.isNotBlank()) " – ${e.note}" else "")
                 }
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                    .putExtra(Intent.EXTRA_SUBJECT, "BT-Logbuch")
+                    .putExtra(Intent.EXTRA_SUBJECT, "Blt-Logger")
                     .putExtra(Intent.EXTRA_TEXT, text.ifEmpty { "Log ist leer." })
                 runCatching { ctx.startActivity(Intent.createChooser(send, "Log teilen")) }
             }) { Text("Teilen") }

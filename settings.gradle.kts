@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "BT-Logbuch"
+rootProject.name = "Blt-Logger"
 include(":app")
