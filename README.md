@@ -50,3 +50,22 @@ Lokal: `./gradlew testDebugUnitTest assembleDebug` (ohne Secrets wird mit dem De
 ## Herstellerdaten
 
 `app/src/main/assets/oui.tsv` wird mit `tools/make_oui.py` aus dem npm-Paket [oui-data](https://www.npmjs.com/package/oui-data) (IEEE-MA-L-Register, BSD-2-Clause, siehe `assets/licenses/`) erzeugt.
+
+## iPhone-Version (`ios/`)
+
+SwiftUI-App mit dem, was iOS erlaubt: **BLE-Falle, Radar und Logbuch**. iOS gibt Apps keinen Zugriff auf Verbindungen oder Kopplungen des eigenen iPhones, auf MAC-Adressen oder auf Classic Bluetooth. Den Wächter, die Classic-Falle und den Schutz-Check gibt es dort deshalb nicht.
+
+| | Android | iPhone |
+|---|---|---|
+| BLE-Falle (Nordic-UART-Köder) | ✅ | ✅ – Ködername nur mit offener App; im Hintergrund bleibt die Falle erreichbar, ist aber für Nicht-Apple-Scanner kaum sichtbar |
+| Classic-Falle (serieller Port) | ✅ | ❌ |
+| Wächter für Verbindungen/Kopplungen, Schutz-Check | ✅ | ❌ |
+| Radar | ✅ BLE + Classic | ✅ nur BLE |
+| Hersteller | über MAC (IEEE) | über die mitgesendete Hersteller-ID (Bluetooth SIG) |
+
+- `ios/BltCore`: reine Logik als Swift-Paket (Modelle, Bewertung, RSSI, Herstellertabelle, Speicherformat), getestet mit `swift test` – auch unter Linux.
+- `ios/BltLogger`: App (SwiftUI, CoreBluetooth, lokale Benachrichtigungen mit „Vertrauen“/„Blockieren“).
+- `ios/project.yml`: Projektbeschreibung für [XcodeGen](https://github.com/yonaskolb/XcodeGen); `cd ios && xcodegen generate` erzeugt das Xcode-Projekt.
+- CI (`.github/workflows/ios.yml`, macOS): Logik-Tests, Simulator-Build und eine **unsignierte** `.ipa` als Artefakt. Zum Installieren muss sie mit einer Apple-ID signiert werden (Xcode, Sideloadly/AltStore oder TestFlight mit Apple-Developer-Konto).
+
+Herstellertabelle: `ios/BltCore/Sources/BltCore/Resources/companies.tsv`, erzeugt mit `tools/make_companies.py` aus dem PyPI-Paket [bluetooth-numbers](https://pypi.org/project/bluetooth-numbers/) (MIT, Daten der Bluetooth SIG).

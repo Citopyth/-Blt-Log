@@ -1,0 +1,75 @@
+name: Build Blt-Logger iOS
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ "ios/**", ".github/workflows/ios.yml" ]
+  pull_request:
+    branches: [ main ]
+    paths: [ "ios/**", ".github/workflows/ios.yml" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Logic tests (BltCore)
+        run: swift test --package-path BltCore
+
+      - name: Install XcodeGen 2.42.0
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.42.0/xcodegen.zip
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
+          echo "$RUNNER_TEMP/xcodegen/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build for simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project BltLogger.xcodeproj -scheme BltLogger -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build 2>&1 | tee sim-build.log | grep -E "error:|warning:|BUILD" || true
+          grep -q "BUILD SUCCEEDED" sim-build.log
+
+      - name: Build unsigned device app (.ipa)
+        run: |
+          set -o pipefail
+          xcodebuild -project BltLogger.xcodeproj -scheme BltLogger -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee device-build.log | grep -E "error:|warning:|BUILD" || true
+          grep -q "BUILD SUCCEEDED" device-build.log
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/BltLogger.app Payload/
+          zip -qr Blt-Logger-unsigned.ipa Payload
+
+      - name: Report compiler errors as annotations
+        # Logs are not readable from every client; annotations are.
+        if: failure()
+        run: |
+          cat *.log 2>/dev/null | grep -E "^/.*: (error|warning): " | sort -u | head -40 | while IFS= read -r line; do
+            file=$(echo "$line" | cut -d: -f1); ln=$(echo "$line" | cut -d: -f2)
+            msg=$(echo "$line" | cut -d: -f4- | sed 's/^ *//')
+            echo "::error file=${file#$GITHUB_WORKSPACE/},line=$ln::$msg"
+          done
+          grep -hE "error:" *.log 2>/dev/null | grep -v "^/" | sort -u | head -10 | while IFS= read -r line; do echo "::error::$line"; done
+
+      - name: Upload unsigned .ipa
+        uses: actions/upload-artifact@v5
+        with:
+          name: Blt-Logger-iOS-unsigned
+          path: ios/Blt-Logger-unsigned.ipa
+          if-no-files-found: error

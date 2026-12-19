@@ -3,8 +3,11 @@ name: Build Blt-Logger
 on:
   push:
     branches: [ main ]
+    # iPhone-only changes must not publish a new Android release.
+    paths-ignore: [ "ios/**", ".github/workflows/ios.yml" ]
   pull_request:
     branches: [ main ]
+    paths-ignore: [ "ios/**", ".github/workflows/ios.yml" ]
   workflow_dispatch:
 
 permissions:
