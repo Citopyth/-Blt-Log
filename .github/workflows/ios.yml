@@ -50,6 +50,7 @@ jobs:
           set -o pipefail
           xcodebuild -project BltLogger.xcodeproj -scheme BltLogger -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath build \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee device-build.log | grep -E "error:|warning:|BUILD" || true
           grep -q "BUILD SUCCEEDED" device-build.log
           mkdir -p Payload
@@ -74,19 +75,29 @@ jobs:
           path: ios/Blt-Logger-unsigned.ipa
           if-no-files-found: error
 
-      - name: Publish .ipa under a fixed link
+      - name: Build SideStore source
+        run: |
+          cp Blt-Logger-unsigned.ipa Blt-Logger-iOS.ipa
+          python3 -I ../tools/make_altsource.py build/Build/Products/Release-iphoneos/BltLogger.app \
+            Blt-Logger-iOS.ipa \
+            "https://github.com/${{ github.repository }}/releases/download/ios-latest/Blt-Logger-iOS.ipa" \
+            source.json
+          python3 -I -c "import json; json.load(open('source.json'))"
+
+      - name: Publish .ipa and SideStore source under fixed links
         # Own tag "ios-latest", never marked as the repo's latest release:
         # the Android link .../releases/latest/download/Blt-Logger.apk must keep working.
+        # The .ipa is uploaded before source.json, so the source never announces a build
+        # that is not downloadable yet.
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp Blt-Logger-unsigned.ipa Blt-Logger-iOS.ipa
-          NOTES="Unsignierte iPhone-App (Build ${{ github.run_number }}, Commit ${{ github.sha }}). Mit Sideloadly/AltStore und deiner Apple-ID installieren."
-          if gh release view ios-latest > /dev/null 2>&1; then
-            gh release upload ios-latest Blt-Logger-iOS.ipa --clobber
-            gh release edit ios-latest --notes "$NOTES" --latest=false
-          else
-            gh release create ios-latest Blt-Logger-iOS.ipa --title "Blt-Logger iPhone (aktuell)" \
+          NOTES="Unsignierte iPhone-App (Build ${{ github.run_number }}, Commit ${{ github.sha }}). Installation mit SideStore: siehe README."
+          if ! gh release view ios-latest > /dev/null 2>&1; then
+            gh release create ios-latest --title "Blt-Logger iPhone (aktuell)" \
               --notes "$NOTES" --prerelease --latest=false --target "${{ github.sha }}"
           fi
+          gh release upload ios-latest Blt-Logger-iOS.ipa --clobber
+          gh release upload ios-latest source.json --clobber
+          gh release edit ios-latest --notes "$NOTES" --latest=false

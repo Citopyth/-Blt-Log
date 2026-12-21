@@ -68,6 +68,11 @@ SwiftUI-App mit dem, was iOS erlaubt: **BLE-Falle, Radar und Logbuch**. iOS gibt
 - `ios/project.yml`: Projektbeschreibung für [XcodeGen](https://github.com/yonaskolb/XcodeGen); `cd ios && xcodegen generate` erzeugt das Xcode-Projekt.
 - CI (`.github/workflows/ios.yml`, macOS): Logik-Tests, Simulator-Build und eine **unsignierte** `.ipa`, immer unter demselben Link:
   `https://github.com/Citopyth/-Blt-Log/releases/download/ios-latest/Blt-Logger-iOS.ipa`
-  Zum Installieren muss sie mit einer Apple-ID signiert werden (Sideloadly/AltStore am Computer; ein reiner Installations-Link per TestFlight erfordert das Apple Developer Program).
+  Zum Installieren muss sie mit einer Apple-ID signiert werden. Empfohlen: **SideStore** (einmalig mit Computer einrichten, danach Verlängern alle 7 Tage direkt am iPhone).
+- **SideStore-Quelle** (zeigt Updates mit Update-Knopf an), in Safari öffnen:
+  `sidestore://source?url=https://github.com/Citopyth/-Blt-Log/releases/download/ios-latest/source.json`
+- **Direkt installieren** mit SideStore:
+  `sidestore://install?url=https://github.com/Citopyth/-Blt-Log/releases/download/ios-latest/Blt-Logger-iOS.ipa`
+- Die Quelle erzeugt `tools/make_altsource.py` aus der fertig gebauten App (Format: [AltStore „Make a Source“](https://faq.altstore.io/developers/make-a-source)); die Build-Nummer ist die Laufnummer des Workflows.
 
 Herstellertabelle: `ios/BltCore/Sources/BltCore/Resources/companies.tsv`, erzeugt mit `tools/make_companies.py` aus dem PyPI-Paket [bluetooth-numbers](https://pypi.org/project/bluetooth-numbers/) (MIT, Daten der Bluetooth SIG).

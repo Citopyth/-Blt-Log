@@ -21,8 +21,10 @@ targets:
       path: BltLogger/Info.plist
       properties:
         CFBundleDisplayName: Blt-Logger
-        CFBundleShortVersionString: "1.0.0"
-        CFBundleVersion: "1"
+        # Taken from the build settings below; CI overrides CURRENT_PROJECT_VERSION with the
+        # run number so every build has a higher build number (SideStore update detection).
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         LSRequiresIPhoneOS: true
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
