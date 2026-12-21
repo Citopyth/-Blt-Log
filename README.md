@@ -66,6 +66,8 @@ SwiftUI-App mit dem, was iOS erlaubt: **BLE-Falle, Radar und Logbuch**. iOS gibt
 - `ios/BltCore`: reine Logik als Swift-Paket (Modelle, Bewertung, RSSI, Herstellertabelle, Speicherformat), getestet mit `swift test` – auch unter Linux.
 - `ios/BltLogger`: App (SwiftUI, CoreBluetooth, lokale Benachrichtigungen mit „Vertrauen“/„Blockieren“).
 - `ios/project.yml`: Projektbeschreibung für [XcodeGen](https://github.com/yonaskolb/XcodeGen); `cd ios && xcodegen generate` erzeugt das Xcode-Projekt.
-- CI (`.github/workflows/ios.yml`, macOS): Logik-Tests, Simulator-Build und eine **unsignierte** `.ipa` als Artefakt. Zum Installieren muss sie mit einer Apple-ID signiert werden (Xcode, Sideloadly/AltStore oder TestFlight mit Apple-Developer-Konto).
+- CI (`.github/workflows/ios.yml`, macOS): Logik-Tests, Simulator-Build und eine **unsignierte** `.ipa`, immer unter demselben Link:
+  `https://github.com/Citopyth/-Blt-Log/releases/download/ios-latest/Blt-Logger-iOS.ipa`
+  Zum Installieren muss sie mit einer Apple-ID signiert werden (Sideloadly/AltStore am Computer; ein reiner Installations-Link per TestFlight erfordert das Apple Developer Program).
 
 Herstellertabelle: `ios/BltCore/Sources/BltCore/Resources/companies.tsv`, erzeugt mit `tools/make_companies.py` aus dem PyPI-Paket [bluetooth-numbers](https://pypi.org/project/bluetooth-numbers/) (MIT, Daten der Bluetooth SIG).

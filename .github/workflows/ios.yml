@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write   # publish the .ipa under a fixed link
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -73,3 +73,20 @@ jobs:
           name: Blt-Logger-iOS-unsigned
           path: ios/Blt-Logger-unsigned.ipa
           if-no-files-found: error
+
+      - name: Publish .ipa under a fixed link
+        # Own tag "ios-latest", never marked as the repo's latest release:
+        # the Android link .../releases/latest/download/Blt-Logger.apk must keep working.
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp Blt-Logger-unsigned.ipa Blt-Logger-iOS.ipa
+          NOTES="Unsignierte iPhone-App (Build ${{ github.run_number }}, Commit ${{ github.sha }}). Mit Sideloadly/AltStore und deiner Apple-ID installieren."
+          if gh release view ios-latest > /dev/null 2>&1; then
+            gh release upload ios-latest Blt-Logger-iOS.ipa --clobber
+            gh release edit ios-latest --notes "$NOTES" --latest=false
+          else
+            gh release create ios-latest Blt-Logger-iOS.ipa --title "Blt-Logger iPhone (aktuell)" \
+              --notes "$NOTES" --prerelease --latest=false --target "${{ github.sha }}"
+          fi
